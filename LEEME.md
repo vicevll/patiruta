@@ -2,7 +2,7 @@
 
 App para registrar los paseos de tu perro: rutas por GPS, metas, niveles, logros, consejos según la raza (salchicha, pug, golden, terrier chileno) y familias que comparten un perro.
 
-- **Web:** https://vicevll.github.io/patiruta/ (esta carpeta, publicada con GitHub Pages)
+- **Web:** https://patiruta.xyz (esta carpeta, publicada en Vercel; cada cambio en `main` se publica solo). También queda una copia en https://vicevll.github.io/patiruta/ para las apps antiguas.
 - **Apps de iPhone y Android:** repo `patiruta-app` (Capacitor). Cargan esta misma web, así que los cambios aquí llegan solos a las apps.
 - **Base de datos:** Supabase. `schema.sql` tiene todas las tablas, permisos y funciones; se puede correr completo en un proyecto nuevo.
 
