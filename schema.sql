@@ -1,5 +1,5 @@
 -- =====================================================================
---  Salchipaseo · esquema de base de datos para Supabase
+--  Patiruta · esquema de base de datos para Supabase
 --  Cómo usarlo: Supabase → SQL Editor → New query → pega todo → Run.
 --  Se puede ejecutar más de una vez sin romper nada.
 -- =====================================================================
@@ -90,7 +90,7 @@ grant select, insert, update, delete on public.dogs, public.routes, public.walks
 
 
 -- =====================================================================
---  Salchipaseo · migración v3 (rutina personalizada + álbum de fotos)
+--  Patiruta · migración v3 (rutina personalizada + álbum de fotos)
 --  Supabase → SQL Editor → New query → pega todo → Run.
 --  Es seguro ejecutarla más de una vez.
 -- =====================================================================
@@ -146,7 +146,7 @@ create policy "fotos: borrar propias" on storage.objects for delete to authentic
 
 
 -- =====================================================================
---  Salchipaseo · migración v4 (mínimo por paseo)
+--  Patiruta · migración v4 (mínimo por paseo)
 --  Supabase → SQL Editor → New query → pega esto → Run.
 --  No borra nada y se puede ejecutar más de una vez.
 -- =====================================================================
@@ -156,7 +156,7 @@ alter table public.dogs
 
 
 -- =====================================================================
---  Salchipaseo · migración v8
+--  Patiruta · migración v8
 --  · Nivel permanente (XP guardada en el perro)
 --  · Fondo del perfil elegido
 --  · Familias: compartir un perro entre dos o más cuentas
@@ -178,11 +178,11 @@ update public.dogs d
 create or replace function public.sumar_xp() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  perform set_config('salchi.xp', 'on', true);
+  perform set_config('patiruta.xp', 'on', true);
   update public.dogs
      set xp = xp + greatest(0, round(new.duration_s / 60.0 + new.distance_m / 100.0))::int
    where id = new.dog_id;
-  perform set_config('salchi.xp', 'off', true);
+  perform set_config('patiruta.xp', 'off', true);
   return new;
 end $$;
 drop trigger if exists walks_xp on public.walks;
@@ -194,7 +194,7 @@ create or replace function public.proteger_perro() returns trigger
 language plpgsql as $$
 begin
   new.user_id := old.user_id;
-  if coalesce(current_setting('salchi.xp', true), 'off') <> 'on' then
+  if coalesce(current_setting('patiruta.xp', true), 'off') <> 'on' then
     new.xp := old.xp;
   end if;
   return new;
@@ -397,7 +397,7 @@ create policy "fotos: borrar familia" on storage.objects for delete to authentic
 
 
 -- =====================================================================
---  Salchipaseo · migración v9
+--  Patiruta · migración v9
 --  · El nivel se sube con paseos dados (no con minutos)
 --  · Los logros quedan guardados para siempre (cada uno suma 1 nivel)
 --  · Avisos en vivo a la familia cuando alguien pasea al perro
@@ -417,12 +417,12 @@ update public.dogs d
 create or replace function public.sumar_xp() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  perform set_config('salchi.xp', 'on', true);
+  perform set_config('patiruta.xp', 'on', true);
   update public.dogs
      set xp = xp + greatest(0, round(new.duration_s / 60.0 + new.distance_m / 100.0))::int,
          paseos = paseos + (case when new.duration_s >= 60 then 1 else 0 end)
    where id = new.dog_id;
-  perform set_config('salchi.xp', 'off', true);
+  perform set_config('patiruta.xp', 'off', true);
   return new;
 end $$;
 drop trigger if exists walks_xp on public.walks;
@@ -434,7 +434,7 @@ create or replace function public.proteger_perro() returns trigger
 language plpgsql as $$
 begin
   new.user_id := old.user_id;
-  if coalesce(current_setting('salchi.xp', true), 'off') <> 'on' then
+  if coalesce(current_setting('patiruta.xp', true), 'off') <> 'on' then
     new.xp := old.xp;
     new.paseos := old.paseos;
   end if;
@@ -457,7 +457,7 @@ end $$;
 
 
 -- =====================================================================
---  Guau Guau (antes Salchipaseo) · migración v10
+--  Patiruta · migración v10
 --  · Cada perro tiene raza: salchicha, pug, golden u "otra"
 --  · "No está mi perro": se guardan las razas que la gente pide
 --  Supabase → SQL Editor → New query → pega todo → Run.
@@ -504,7 +504,7 @@ grant select on public.razas_pedidas to authenticated;
 
 
 -- =====================================================================
---  Guau Guau · migración v11
+--  Patiruta · migración v11
 --  · "Eliminar mi cuenta" desde la app (lo exige Google Play)
 --    Los perros que compartes con tu familia pasan a otra persona de la familia;
 --    todo lo demás (perros propios, paseos, rutas, fotos, pedidos) se borra solo.
@@ -516,10 +516,10 @@ grant select on public.razas_pedidas to authenticated;
 create or replace function public.proteger_perro() returns trigger
 language plpgsql as $$
 begin
-  if coalesce(current_setting('salchi.traspaso', true), 'off') <> 'on' then
+  if coalesce(current_setting('patiruta.traspaso', true), 'off') <> 'on' then
     new.user_id := old.user_id;
   end if;
-  if coalesce(current_setting('salchi.xp', true), 'off') <> 'on' then
+  if coalesce(current_setting('patiruta.xp', true), 'off') <> 'on' then
     new.xp := old.xp;
     new.paseos := old.paseos;
   end if;
@@ -537,7 +537,7 @@ begin
   if yo is null then
     raise exception 'Necesitas iniciar sesión';
   end if;
-  perform set_config('salchi.traspaso', 'on', true);
+  perform set_config('patiruta.traspaso', 'on', true);
   for perro in select id from public.dogs where user_id = yo loop
     select m.user_id into heredero
       from public.dog_members m
@@ -549,7 +549,7 @@ begin
       update public.dog_members set role = 'owner' where dog_id = perro.id and user_id = heredero;
     end if;
   end loop;
-  perform set_config('salchi.traspaso', 'off', true);
+  perform set_config('patiruta.traspaso', 'off', true);
   delete from auth.users where id = yo;
 end $$;
 revoke all on function public.borrar_mi_cuenta() from public, anon;
@@ -557,7 +557,7 @@ grant execute on function public.borrar_mi_cuenta() to authenticated;
 
 
 -- =====================================================================
---  Guau Guau · migración v12
+--  Patiruta · migración v12
 --  · Nueva raza: terrier chileno ("terrier")
 --  · Máximo 4 perros por cuenta (tuyos + los de familias a las que te uniste)
 --  Supabase → SQL Editor → New query → pega todo → Run.
@@ -624,7 +624,7 @@ end $$;
 
 
 -- =====================================================================
---  Guau Guau · migración v13
+--  Patiruta · migración v13
 --  · Paseo en vivo: la familia ve el recorrido en tiempo real mientras alguien pasea
 --  · Sin correo de confirmación: activa las cuentas que quedaron esperando ese correo
 --  Supabase → SQL Editor → New query → pega todo → Run.
@@ -687,3 +687,69 @@ begin
     execute 'update auth.users set email_confirmed_at = now() where email_confirmed_at is null and email is not null';
   end if;
 end $$;
+
+
+-- =====================================================================
+--  Patiruta · migración v14
+--  · La app ahora se llama Patiruta: renombra los ajustes internos que usan
+--    las funciones de XP y de eliminar cuenta (antes empezaban con otro nombre).
+--    No cambia ningún dato ni permiso.
+--  Supabase → SQL Editor → New query → pega todo → Run.
+--  Es seguro ejecutarla más de una vez. Requiere la migración v13.
+-- =====================================================================
+-- Cada paseo nuevo (de 1 minuto o más) suma XP y 1 paseo al perro
+create or replace function public.sumar_xp() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('patiruta.xp', 'on', true);
+  update public.dogs
+     set xp = xp + greatest(0, round(new.duration_s / 60.0 + new.distance_m / 100.0))::int,
+         paseos = paseos + (case when new.duration_s >= 60 then 1 else 0 end)
+   where id = new.dog_id;
+  perform set_config('patiruta.xp', 'off', true);
+  return new;
+end $$;
+
+-- Nadie cambia el dueño, la XP ni los paseos a mano; los logros solo se suman
+create or replace function public.proteger_perro() returns trigger
+language plpgsql as $$
+begin
+  if coalesce(current_setting('patiruta.traspaso', true), 'off') <> 'on' then
+    new.user_id := old.user_id;
+  end if;
+  if coalesce(current_setting('patiruta.xp', true), 'off') <> 'on' then
+    new.xp := old.xp;
+    new.paseos := old.paseos;
+  end if;
+  new.logros := array(select distinct x from unnest(coalesce(old.logros, '{}') || coalesce(new.logros, '{}')) as x where x is not null order by x);
+  return new;
+end $$;
+
+-- Eliminar mi cuenta: los perros compartidos pasan a otra persona de la familia
+create or replace function public.borrar_mi_cuenta() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  yo uuid := auth.uid();
+  perro record;
+  heredero uuid;
+begin
+  if yo is null then
+    raise exception 'Necesitas iniciar sesión';
+  end if;
+  perform set_config('patiruta.traspaso', 'on', true);
+  for perro in select id from public.dogs where user_id = yo loop
+    select m.user_id into heredero
+      from public.dog_members m
+     where m.dog_id = perro.id and m.user_id <> yo
+     order by m.created_at
+     limit 1;
+    if heredero is not null then
+      update public.dogs set user_id = heredero where id = perro.id;
+      update public.dog_members set role = 'owner' where dog_id = perro.id and user_id = heredero;
+    end if;
+  end loop;
+  perform set_config('patiruta.traspaso', 'off', true);
+  delete from auth.users where id = yo;
+end $$;
+revoke all on function public.borrar_mi_cuenta() from public, anon;
+grant execute on function public.borrar_mi_cuenta() to authenticated;

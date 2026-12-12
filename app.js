@@ -1,5 +1,5 @@
 /* =========================================================
-   Guau Guau (antes Salchipaseo) · app
+   Patiruta · app
    - Modo nube: login con Google vía Supabase, datos en Postgres.
    - Modo demo: sin cuenta, datos de ejemplo en memoria.
    ========================================================= */
@@ -8,7 +8,7 @@
 
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const ASSETS=window.SALCHI_ASSETS||{};
+const ASSETS=window.PATIRUTA_ASSETS||{};
 /* ---------- Razas: cada una cambia animaciones, ilustraciones y consejos ---------- */
 const RAZAS={
   salchicha:{id:'salchicha',name:'Salchicha',kg:9,desc:'Patas cortas, corazón gigante'},
@@ -25,7 +25,7 @@ const razaNombre=d=>d&&d.breed==='otra'?(d.breedName||'Otra raza'):RAZAS[lookDe(
 let lookActual='salchicha';
 const curLook=()=>S.dog?lookDe(S.dog):lookActual;
 const assetOf=(k,look)=>{look=look||curLook();return (look!=='salchicha'&&ASSETS[look+':'+k])||ASSETS[k]||'';};
-const CFG=window.SALCHIPASEO_CONFIG||{};
+const CFG=window.PATIRUTA_CONFIG||{};
 const CONFIG_OK=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY&&!/TU-PROYECTO/.test(CFG.SUPABASE_URL)&&!/PEGA_AQUI/.test(CFG.SUPABASE_KEY)&&window.supabase);
 const DEFAULT_CENTER=[-33.4395,-70.6400];
 const NAT=window.AppNativa||null,IS_APP=!!(NAT&&NAT.esApp);   // app (Capacitor) vs navegador
@@ -34,11 +34,11 @@ const TXT={ajustes:IS_ANDROID?'Ajustes de Android':'Ajustes del iPhone',navegado
 const PRIVACIDAD_URL='privacidad.html';
 const ENERGIA_OK=IS_ANDROID&&!!(NAT.energia&&NAT.energia.disponible);
 /* Cada marca agrega su propio ahorro de batería encima del de Android */
-const MARCA_TIPS=[[/xiaomi|redmi|poco/,'En Xiaomi, Redmi y POCO: en los ajustes de Guau Guau toca <b>Ahorro de batería → Sin restricciones</b> y activa <b>Inicio automático</b>.'],
-  [/samsung/,'En Samsung: en <b>Ajustes → Batería → Límites de uso en segundo plano</b>, revisa que Guau Guau no esté en «Apps en suspensión» ni «Apps en suspensión profunda».'],
-  [/huawei|honor/,'En Huawei y Honor: en <b>Ajustes → Batería → Inicio de aplicaciones</b>, elige Guau Guau, <b>Gestionar manualmente</b> y activa todas las opciones.'],
-  [/oppo|realme|oneplus/,'En OPPO, realme y OnePlus: en los ajustes de Guau Guau toca <b>Uso de batería</b> y activa <b>Permitir actividad en segundo plano</b>.'],
-  [/vivo|iqoo/,'En vivo: en <b>Ajustes → Batería → Consumo alto en segundo plano</b>, activa Guau Guau.']];
+const MARCA_TIPS=[[/xiaomi|redmi|poco/,'En Xiaomi, Redmi y POCO: en los ajustes de Patiruta toca <b>Ahorro de batería → Sin restricciones</b> y activa <b>Inicio automático</b>.'],
+  [/samsung/,'En Samsung: en <b>Ajustes → Batería → Límites de uso en segundo plano</b>, revisa que Patiruta no esté en «Apps en suspensión» ni «Apps en suspensión profunda».'],
+  [/huawei|honor/,'En Huawei y Honor: en <b>Ajustes → Batería → Inicio de aplicaciones</b>, elige Patiruta, <b>Gestionar manualmente</b> y activa todas las opciones.'],
+  [/oppo|realme|oneplus/,'En OPPO, realme y OnePlus: en los ajustes de Patiruta toca <b>Uso de batería</b> y activa <b>Permitir actividad en segundo plano</b>.'],
+  [/vivo|iqoo/,'En vivo: en <b>Ajustes → Batería → Consumo alto en segundo plano</b>, activa Patiruta.']];
 const marcaTip=f=>{const m=MARCA_TIPS.find(([re])=>re.test(f||''));return m?m[1]:'';};
 const NATIVE_DIST=10;   // metros mínimos entre lecturas del GPS nativo
 const SIM_SPEED=15, DOG_STEP=0.35;
@@ -131,8 +131,12 @@ const r6=p=>[Math.round(p[0]*1e6)/1e6,Math.round(p[1]*1e6)/1e6];
 
 /* ---------- safe local storage (solo modo nube: sesión, cola offline, respaldo del paseo) ---------- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
-const lsKey=k=>`salchipaseo.${k}.${(S.user&&S.user.id)||'x'}`;
-{const lk=LS.get('guau.look');if(LOOKS.includes(lk))lookActual=lk;}
+/* Trae una sola vez lo que quedó guardado en este navegador con los nombres anteriores de la app */
+(function migrarClaves(){try{if(localStorage.getItem('patiruta.migrado'))return;const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
+  for(const k of ks){const m=/^(salchipaseo|guau|salchi)\.(.+)$/.exec(k||'');if(!m)continue;const nk='patiruta.'+m[2];if(localStorage.getItem(nk)===null)localStorage.setItem(nk,localStorage.getItem(k));localStorage.removeItem(k);}
+  localStorage.setItem('patiruta.migrado','1');}catch(e){}})();
+const lsKey=k=>`patiruta.${k}.${(S.user&&S.user.id)||'x'}`;
+{const lk=LS.get('patiruta.look');if(LOOKS.includes(lk))lookActual=lk;}
 
 /* =========================================================
    Estado
@@ -449,13 +453,13 @@ function bindAssets(root=document){
 }
 /* La manada: tus perros (máx. 4) caminando juntos en la pantalla de carga */
 function manadaGuardada(){
-  const m=LS.get('guau.manada');if(Array.isArray(m)){const ok=m.filter(x=>LOOKS.includes(x)).slice(0,MAX_PERROS);if(ok.length)return ok;}
-  const lk=LS.get('guau.look');return LOOKS.includes(lk)?[lk]:['golden','pug','terrier','salchicha'];
+  const m=LS.get('patiruta.manada');if(Array.isArray(m)){const ok=m.filter(x=>LOOKS.includes(x)).slice(0,MAX_PERROS);if(ok.length)return ok;}
+  const lk=LS.get('patiruta.look');return LOOKS.includes(lk)?[lk]:['golden','pug','terrier','salchicha'];
 }
 function guardarManada(){
   if(S.mode!=='cloud'||!S.dog)return;
   const m=[S.dog,...S.dogs.filter(d=>d.id!==S.dog.id)].slice(0,MAX_PERROS).map(lookDe);
-  if(JSON.stringify(m)!==JSON.stringify(LS.get('guau.manada')))LS.set('guau.manada',m);
+  if(JSON.stringify(m)!==JSON.stringify(LS.get('patiruta.manada')))LS.set('patiruta.manada',m);
 }
 function pintarManada(escena,looks){
   if(!escena)return;const viejo=$('.ws-pack',escena);if(viejo)viejo.remove();
@@ -496,7 +500,7 @@ async function composeAvatar(key,look){
 async function ensureAvatars(dogs){for(const d of (dogs||[])){if(parseAv(d.avatarPath)){try{await composeAvatar(d.avatarPath,lookDe(d));}catch(e){console.warn('avatar',e);}}}}
 const avatarSrc=d=>{const look=d?lookDe(d):curLook();if(!d)return assetOf('cara',look);const a=parseAv(d.avatarPath);if(a)return avCache.get(look+'|'+d.avatarPath)||assetOf('ilu-'+a.ilu,look)||assetOf('cara',look);return urlFor(d.avatarPath)||assetOf('cara',look);};
 function renderBinds(){$$('[data-bind="dogname"]').forEach(e=>e.textContent=S.dog?S.dog.name:'');const a=$('#dogSwitch img');if(a&&S.dog)a.src=avatarSrc(S.dog);}
-function renderAll(){if(!S.dog)return;document.body.dataset.perro=curLook();if(LS.get('guau.look')!==curLook())LS.set('guau.look',curLook());guardarManada();bindAssets(document);renderBinds();renderProfile();renderRoutes();if(S.view==='stats')renderStats();renderHealth();if(S.view==='ajustes')renderSettings();if(S.view==='fotos')renderGallery();$('#demoBar').hidden=S.mode!=='demo';$('#scr-main').classList.toggle('demo',S.mode==='demo');updateSyncBar();}
+function renderAll(){if(!S.dog)return;document.body.dataset.perro=curLook();if(LS.get('patiruta.look')!==curLook())LS.set('patiruta.look',curLook());guardarManada();bindAssets(document);renderBinds();renderProfile();renderRoutes();if(S.view==='stats')renderStats();renderHealth();if(S.view==='ajustes')renderSettings();if(S.view==='fotos')renderGallery();$('#demoBar').hidden=S.mode!=='demo';$('#scr-main').classList.toggle('demo',S.mode==='demo');updateSyncBar();}
 
 /* ---------- toast & tooltip ---------- */
 let toastT;
@@ -785,7 +789,7 @@ function renderSettings(){
       <button class="li" data-action="privacy"><span class="ic ic-blue">${I.lock}</span><span>Privacidad<small>Qué datos guardamos y para qué</small></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-action="logout"><span class="ic ic-yellow">${I.out}</span><span>${S.mode==='demo'?'Salir del modo demo':'Cerrar sesión'}</span></button></div></div>
     ${S.mode==='cloud'?`<div class="card"><div class="list"><button class="li danger" data-action="delete-account"><span class="ic" style="background:#FDE3E1;color:var(--red)">${I.trash}</span><span>Eliminar mi cuenta<small>Borra tu cuenta, perros, paseos y fotos</small></span></button></div></div>`:''}
-    <p class="disclaimer">Guau Guau · v13${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
+    <p class="disclaimer">Patiruta · v14${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
   bindAssets($('#settingsBody'));
   if(S.mode==='cloud'){renderFamilyCard();if(!S.fam||S.fam.dogId!==S.dog.id)loadFamily(S.dog.id);}
   renderEnergia();
@@ -908,7 +912,7 @@ function confirmBorrarPerro(d){
   confirmSheet(`¿Borrar a ${d.name}?`,`Se borran para siempre su perfil, sus paseos y sus fotos. Las rutas se conservan.${fam?' Su familia también dejará de verlo.':''}`,'Borrar',async()=>{
     try{await DB.deleteDog(d.id);}catch(e){console.error(e);toast('No se pudo borrar. Revisa tu conexión.',4000);return;}
     S.dogs=S.dogs.filter(x=>x.id!==d.id);famSubscribe();
-    if(!S.dogs.length){S.dog=null;S.walks=[];S.photos=[];LS.del('guau.manada');toast(`${d.name} fue borrado`);openOnboarding('first');return;}
+    if(!S.dogs.length){S.dog=null;S.walks=[];S.photos=[];LS.del('patiruta.manada');toast(`${d.name} fue borrado`);openOnboarding('first');return;}
     if(!S.dog||S.dog.id===d.id)await selectDog(S.dogs[0].id);renderAll();toast(`${d.name} fue borrado`);});
 }
 const LP={t:null,x:0,y:0,el:null,supr:false,fired:0};
@@ -1007,12 +1011,12 @@ function onTrackErr(err){
 }
 function askLocationSettings(){
   if(!IS_APP){toast('Permite la ubicación para este sitio en los ajustes del navegador.',4500);return;}
-  confirmSheet('Permite la ubicación',IS_ANDROID?'Para registrar el recorrido, Guau Guau necesita tu ubicación. En Ajustes toca <b>Permisos → Ubicación</b>, elige <b>Permitir solo mientras se usa la app</b> y activa <b>Usar ubicación precisa</b>.':'Para registrar el recorrido, Guau Guau necesita tu ubicación. En Ajustes toca <b>Ubicación</b> y elige <b>Siempre</b> (o "Al usar la app") para que siga grabando con la pantalla bloqueada.','Abrir Ajustes',async()=>{await NAT.abrirAjustes();},false);
+  confirmSheet('Permite la ubicación',IS_ANDROID?'Para registrar el recorrido, Patiruta necesita tu ubicación. En Ajustes toca <b>Permisos → Ubicación</b>, elige <b>Permitir solo mientras se usa la app</b> y activa <b>Usar ubicación precisa</b>.':'Para registrar el recorrido, Patiruta necesita tu ubicación. En Ajustes toca <b>Ubicación</b> y elige <b>Siempre</b> (o "Al usar la app") para que siga grabando con la pantalla bloqueada.','Abrir Ajustes',async()=>{await NAT.abrirAjustes();},false);
 }
 function startWalk(mode,route,paso){
   paso=paso||0;
-  if(mode==='gps'&&!W.active&&paso<1&&!LS.get('guau.ubicOk')){avisoUbicacion(()=>startWalk(mode,route,1));return;}
-  if(mode==='gps'&&!W.active&&paso<2&&ENERGIA_OK){NAT.energia.estado().then(e=>{W.energia=e;if(!e.sinRestricciones&&!LS.get('guau.energiaPreg'))avisoEnergia(e,()=>startWalk(mode,route,2));else startWalk(mode,route,2);},()=>startWalk(mode,route,2));return;}
+  if(mode==='gps'&&!W.active&&paso<1&&!LS.get('patiruta.ubicOk')){avisoUbicacion(()=>startWalk(mode,route,1));return;}
+  if(mode==='gps'&&!W.active&&paso<2&&ENERGIA_OK){NAT.energia.estado().then(e=>{W.energia=e;if(!e.sinRestricciones&&!LS.get('patiruta.energiaPreg'))avisoEnergia(e,()=>startWalk(mode,route,2));else startWalk(mode,route,2);},()=>startWalk(mode,route,2));return;}
   closeSheet(true);
   if(W.active){toast('Ya hay un paseo en curso');$('#live').hidden=false;return;}
   Object.assign(W,{active:true,paused:false,mode,elapsed:0,last:performance.now(),points:[],distance:0,route:route||null,pee:false,poop:false,started:Date.now(),follow:true,lastTs:0,gotFix:false,errShown:false,sim:null,lastBackup:0,dogId:S.dog.id,pausedMs:0,pauseStart:0,kf:null,cur:null,acc:null,lastMove:Date.now(),lastAccept:0,rejects:0,minReached:false,hiddenAt:0});
@@ -1410,7 +1414,7 @@ async function scheduleReminders(force){
 async function setReminders(patch,quiet){
   if(!IS_APP)return;
   const st=Object.assign(remState(),patch,{asked:true});
-  if(st.on&&!(await notifAllowed())){st.on=false;LS.set(remKey(),st);toast(`Activa las notificaciones de Guau Guau en ${TXT.ajustes}.`,4500);renderSettings();return;}
+  if(st.on&&!(await notifAllowed())){st.on=false;LS.set(remKey(),st);toast(`Activa las notificaciones de Patiruta en ${TXT.ajustes}.`,4500);renderSettings();return;}
   LS.set(remKey(),st);
   await scheduleReminders(true);if(S.view==='ajustes')renderSettings();
   if(quiet)return;
@@ -1544,7 +1548,7 @@ const fmtCode=c=>String(c||'').toUpperCase().replace(/^(.{3})(.{3})$/,'$1-$2');
 async function loadFamily(dogId){
   if(S.mode!=='cloud')return;
   try{const m=await DB.familia(dogId);(m||[]).forEach(x=>{S.people[x.user_id]=(x.nombre||x.correo||'Alguien').split(/[\s@]/)[0];});if(!S.dog||S.dog.id!==dogId)return;S.fam={dogId,members:m||[],ok:true};
-    if((m||[]).length>1){famCatchUp();if(IS_APP&&!LS.get('salchi.famPerm')){LS.set('salchi.famPerm',1);notifAllowed();}}}
+    if((m||[]).length>1){famCatchUp();if(IS_APP&&!LS.get('patiruta.famPerm')){LS.set('patiruta.famPerm',1);notifAllowed();}}}
   catch(e){S.fam={dogId,members:[],ok:false,err:famErr(e)};}
   if(S.view==='ajustes')renderFamilyCard();
   if(S.view==='stats'||S.view==='rutas')renderAll();
@@ -1563,12 +1567,12 @@ async function famInvite(){
   if(S.mode!=='cloud'){toast('Inicia sesión para invitar a tu familia');return;}
   let code;try{code=await DB.invitar(S.dog.id);}catch(e){toast(famErr(e),4500);return;}
   const url=location.origin+location.pathname;
-  const txt=`¡Te invito a la familia de ${S.dog.name} en Guau Guau! Abre ${url} (o la app), entra con tu cuenta y en Ajustes → Familia toca «Tengo un código». Código: ${fmtCode(code)}`;
+  const txt=`¡Te invito a la familia de ${S.dog.name} en Patiruta! Abre ${url} (o la app), entra con tu cuenta y en Ajustes → Familia toca «Tengo un código». Código: ${fmtCode(code)}`;
   const sh=openSheet(`<div class="sheet-head"><span class="ic ic-pink" style="width:56px;height:56px;border-radius:18px">${I.heart}</span><div><h2>Invita a alguien</h2><p class="sub">Con este código podrá ver y pasear a ${esc(S.dog.name)} desde su teléfono.</p></div></div>
     <div class="fam-code">${fmtCode(code)}</div><p class="hint" style="text-align:center">Vence en 7 días y sirve para una persona.</p>
     <div class="row-actions" style="margin-top:14px"><button class="btn btn-white" id="famCopy">Copiar</button><button class="btn btn-orange" id="famShare">Compartir</button></div>`);
   $('#famCopy',sh).onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Invitación copiada');}catch(e){toast('Código: '+fmtCode(code));}};
-  $('#famShare',sh).onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Guau Guau',text:txt});}catch(e){}}else{try{await navigator.clipboard.writeText(txt);toast('Invitación copiada');}catch(e){}}};
+  $('#famShare',sh).onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Patiruta',text:txt});}catch(e){}}else{try{await navigator.clipboard.writeText(txt);toast('Invitación copiada');}catch(e){}}};
   loadFamily(S.dog.id);
 }
 function famJoin(){
@@ -1877,8 +1881,8 @@ async function liveEnd(){if(!liveAct.on)return;liveAct.on=false;try{await LIVE.t
 async function liveCleanup(){if(!LIVE||W.active)return;try{await LIVE.terminar({inmediato:true});}catch(e){}}
 async function testNotif(){
   if(!IS_APP){toast('Los avisos funcionan en la app del teléfono.');return;}
-  if(!(await notifAllowed())){toast(`Activa las notificaciones de Guau Guau en ${TXT.ajustes}.`,4500);return;}
-  try{await NAT.programarAviso('Aviso de prueba',`Si ves esto, los avisos de Guau Guau funcionan. ${S.dog?S.dog.name:'Tu perro'} lo aprueba.`,60,{datos:{tipo:'test'}});toast('Listo: el aviso llega en 1 minuto. Puedes cerrar la app.',4000);}catch(e){toast('No se pudo programar el aviso');}
+  if(!(await notifAllowed())){toast(`Activa las notificaciones de Patiruta en ${TXT.ajustes}.`,4500);return;}
+  try{await NAT.programarAviso('Aviso de prueba',`Si ves esto, los avisos de Patiruta funcionan. ${S.dog?S.dog.name:'Tu perro'} lo aprueba.`,60,{datos:{tipo:'test'}});toast('Listo: el aviso llega en 1 minuto. Puedes cerrar la app.',4000);}catch(e){toast('No se pudo programar el aviso');}
 }
 if(IS_ANDROID&&NAT.alVolver){NAT.alVolver(()=>{
   const lb=$('#lightbox');if(lb&&!lb.hidden){closeLightbox();return;}
@@ -2088,27 +2092,29 @@ function avisoUbicacion(seguir){
     <p class="hint" style="margin-top:10px">${IS_APP?'A continuación tu teléfono te pedirá permiso.':'A continuación el navegador te pedirá permiso.'} <button type="button" class="link-btn" data-action="privacy">Política de privacidad</button></p>
     <div class="row-actions" style="margin-top:14px"><button class="btn btn-ghost" data-close>Ahora no</button><button class="btn btn-orange" id="ubicOk">Continuar</button></div>`);
   $('[data-close]',sh).onclick=()=>closeSheet();
-  $('#ubicOk',sh).onclick=()=>{LS.set('guau.ubicOk',1);closeSheet(true);seguir();};
+  $('#ubicOk',sh).onclick=()=>{LS.set('patiruta.ubicOk',1);closeSheet(true);seguir();};
 }
+function pasosEnergia(e){if(!e||e.modo!=='ajustes')return '';return e.sdk>=31?'Te llevamos a los ajustes de Patiruta: toca <b>Batería</b> (o «Uso de batería de la app») y elige <b>Sin restricciones</b>.':'Te llevamos a la optimización de batería: elige <b>Todas las apps</b>, busca Patiruta y marca <b>No optimizar</b>.';}
 function avisoEnergia(e,seguir){
-  const tip=marcaTip(e.fabricante);
+  const tip=marcaTip(e.fabricante),ajustes=e.modo==='ajustes',mismaPantalla=ajustes&&e.sdk>=31,pasos=tip?'':pasosEnergia(e);
   const sh=openSheet(`<div class="sheet-head"><span class="ic ic-green" style="width:56px;height:56px;border-radius:18px">${I.route}</span><div><h2>Que el GPS no se corte</h2><p class="sub">Para que el paseo se grabe completo, aunque uses el ahorro de batería</p></div></div>
-    <p style="font-weight:600;color:var(--ink-2)">Android puede pausar las apps para ahorrar batería y cortar la ruta del paseo. Permite que Guau Guau funcione <b>sin restricciones</b>: igual solo usa el GPS mientras paseas.</p>
-    ${tip?`<div class="alert info" style="margin-top:12px">${I.info}<span>${tip} <button type="button" class="link-btn" id="enApp">Abrir ajustes de Guau Guau</button></span></div>`:''}
-    <div class="row-actions" style="margin-top:16px"><button class="btn btn-ghost" id="enNo">Ahora no</button><button class="btn btn-orange" id="enSi">Permitir</button></div>`);
-  let hecho=false,poll=null;const listo=()=>{if(hecho)return;hecho=true;clearInterval(poll);LS.set('guau.energiaPreg',1);closeSheet(true);seguir();};
+    <p style="font-weight:600;color:var(--ink-2)">Android puede pausar las apps para ahorrar batería y cortar la ruta del paseo. Deja que Patiruta funcione <b>sin restricciones</b>: igual solo usa el GPS mientras paseas.</p>
+    ${pasos?`<p class="hint" id="enPasos" style="margin-top:10px">${pasos}</p>`:''}
+    ${tip?`<div class="alert info" style="margin-top:12px">${I.info}<span>${tip}${mismaPantalla?'':` <button type="button" class="link-btn" id="enApp">Abrir ajustes de Patiruta</button>`}</span></div>`:''}
+    <div class="row-actions" style="margin-top:16px"><button class="btn btn-ghost" id="enNo">Ahora no</button><button class="btn btn-orange" id="enSi">${ajustes?'Abrir ajustes':'Permitir'}</button></div>`);
+  let hecho=false,poll=null;const listo=()=>{if(hecho)return;hecho=true;clearInterval(poll);LS.set('patiruta.energiaPreg',1);closeSheet(true);seguir();};
   $('#enNo',sh).onclick=listo;
   const app=$('#enApp',sh);if(app)app.onclick=()=>NAT.energia.abrirAjustesApp();
-  $('#enSi',sh).onclick=async()=>{LS.set('guau.energiaPreg',1);await NAT.energia.pedirSinRestricciones();
+  $('#enSi',sh).onclick=async()=>{LS.set('patiruta.energiaPreg',1);await NAT.energia.pedirSinRestricciones();
     const b=$('#enSi',sh);if(b){b.textContent='Empezar paseo';b.onclick=listo;}
-    let n=0;clearInterval(poll);poll=setInterval(async()=>{n++;try{const s2=await NAT.energia.estado();if(s2.sinRestricciones){W.energia=s2;listo();}}catch(err){}if(n>90)clearInterval(poll);},1000);};
+    let n=0;clearInterval(poll);poll=setInterval(async()=>{n++;try{const s2=await NAT.energia.estado();if(s2.sinRestricciones){W.energia=s2;listo();}}catch(err){}if(n>180)clearInterval(poll);},1000);};
 }
 function renderEnergia(){
   const box=$('#energiaFila');if(!box||!ENERGIA_OK)return;
   NAT.energia.estado().then(e=>{if(!box.isConnected)return;const tip=marcaTip(e.fabricante);
-    box.innerHTML=(e.sinRestricciones?`<div class="li static"><span class="ic ic-green">${I.check}</span><span>GPS sin cortes<small>Guau Guau puede funcionar sin restricciones de batería</small></span></div>`
-      :`<button class="li" data-action="energia"><span class="ic ic-orange">${I.alert}</span><span>Permitir que el GPS no se corte<small>Android puede pausar el paseo para ahorrar batería</small></span><span class="chev">${I.chev}</span></button>`)
-      +(tip?`<p class="hint" style="margin-top:6px">${tip} <button type="button" class="link-btn" data-action="energia-app">Abrir ajustes de Guau Guau</button></p>`:'')
+    box.innerHTML=(e.sinRestricciones?`<div class="li static"><span class="ic ic-green">${I.check}</span><span>GPS sin cortes<small>Patiruta puede funcionar sin restricciones de batería</small></span></div>`
+      :`<button class="li" data-action="energia"><span class="ic ic-orange">${I.alert}</span><span>Permitir que el GPS no se corte<small>${e.modo==='ajustes'?(e.sdk>=31?'Toca aquí, entra a Batería y elige «Sin restricciones»':'Toca aquí y marca Patiruta como «No optimizar»'):'Android puede pausar el paseo para ahorrar batería'}</small></span><span class="chev">${I.chev}</span></button>`)
+      +(tip?`<p class="hint" style="margin-top:6px">${tip} <button type="button" class="link-btn" data-action="energia-app">Abrir ajustes de Patiruta</button></p>`:'')
       +(e.ahorroActivo?`<p class="hint" style="margin-top:6px">El ahorro de batería está activado: con la pantalla apagada el GPS puede ser menos preciso.</p>`:'');},()=>{});
 }
 function confirmDeleteAccount(){
@@ -2125,11 +2131,11 @@ function confirmDeleteAccount(){
   });
 }
 function openPrivacy(){
-  const sh=openSheet(`<div class="sheet-head"><div style="min-width:0"><h2 style="font-size:24px">Privacidad</h2><p class="sub">Qué datos guarda Guau Guau y cómo borrarlos</p></div><button class="icon-btn sheet-x" data-close aria-label="Cerrar">${I.x}</button></div>
+  const sh=openSheet(`<div class="sheet-head"><div style="min-width:0"><h2 style="font-size:24px">Privacidad</h2><p class="sub">Qué datos guarda Patiruta y cómo borrarlos</p></div><button class="icon-btn sheet-x" data-close aria-label="Cerrar">${I.x}</button></div>
     <iframe class="doc-frame" src="${PRIVACIDAD_URL}" title="Política de privacidad"></iframe>`);
   $('[data-close]',sh).onclick=()=>closeSheet();
 }
-function resetToLogin(){LS.del('guau.manada');famUnsubscribe();S.vivos={};renderVivoPill();ocultarBanner();closeSheet(true);closeLightbox();S.photos=[];S.mode=null;S.user=null;S.dog=null;S.dogs=[];S.walks=[];S.routes=[];$('#live').hidden=true;show('login');}
+function resetToLogin(){LS.del('patiruta.manada');famUnsubscribe();S.vivos={};renderVivoPill();ocultarBanner();closeSheet(true);closeLightbox();S.photos=[];S.mode=null;S.user=null;S.dog=null;S.dogs=[];S.walks=[];S.routes=[];$('#live').hidden=true;show('login');}
 async function logout(){
   if(S.mode==='cloud'&&sb){try{await sb.auth.signOut();}catch(e){}}
   resetToLogin();
@@ -2165,7 +2171,7 @@ async function boot(){
     if(data.session)enterCloud(data.session.user);else if(!entering)show('login');
   }catch(e){console.error(e);show('login');toast('No pudimos conectar con el servidor',4000);}
 }
-/* Guau Guau se usa en vertical: si alguien gira el teléfono, le pedimos volver (la app nativa ya está bloqueada) */
+/* Patiruta se usa en vertical: si alguien gira el teléfono, le pedimos volver (la app nativa ya está bloqueada) */
 function revisarGiro(){
   const o=(screen.orientation&&screen.orientation.type)||'',horizontal=o?/landscape/.test(o):Math.abs(+window.orientation||0)===90;
   const telefono=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
@@ -2174,6 +2180,6 @@ function revisarGiro(){
 try{if(screen.orientation&&screen.orientation.lock&&matchMedia('(display-mode: standalone)').matches)screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
 if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',revisarGiro);
 window.addEventListener('orientationchange',()=>setTimeout(revisarGiro,60));revisarGiro();
-window.Salchipaseo={S,W,MEM,VIVO,startWalk,stopWalk,enterDemo,go,openVivo,openDogMenu,_vv:()=>VV&&VV.fg?{linea:VV.fg.getLatLngs().length,pin:VV.pin&&VV.pin.getLatLng()}:null};
+window.Patiruta={S,W,MEM,VIVO,startWalk,stopWalk,enterDemo,go,openVivo,openDogMenu,_vv:()=>VV&&VV.fg?{linea:VV.fg.getLatLngs().length,pin:VV.pin&&VV.pin.getLatLng()}:null};
 boot();
 })();

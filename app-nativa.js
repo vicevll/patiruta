@@ -18,7 +18,7 @@
   var BG = plugins.BackgroundGeolocation;
   var LN = plugins.LocalNotifications;
   var HTTP = plugins.CapacitorHttp;
-  var LIVE = plugins.SalchiLive; // actividad en vivo (pantalla bloqueada / isla dinámica, solo iPhone)
+  var LIVE = plugins.PatirutaLive; // actividad en vivo (pantalla bloqueada / isla dinámica, solo iPhone)
   var APP = plugins.App;         // botón "volver" de Android
   var ENERGIA = plugins.Energia; // ahorro de batería (solo Android)
   var plataforma = esApp && typeof cap.getPlatform === "function" ? cap.getPlatform() : "web"; // "ios", "android" o "web"
@@ -36,11 +36,11 @@
   /* ------------------------------------------------------------------ */
   var energia = {
     disponible: !!ENERGIA,
-    // {sinRestricciones, ahorroActivo, gpsLimitado, fabricante}
+    // {sinRestricciones, ahorroActivo, gpsLimitado, fabricante, sdk, modo}
     estado: function () {
       return ENERGIA ? ENERGIA.estado() : Promise.resolve({ sinRestricciones: true, ahorroActivo: false, gpsLimitado: false, fabricante: "" });
     },
-    // Aviso de Android: "¿Permitir que la app se ejecute siempre en segundo plano?"
+    // Abre los ajustes de batería de la app (Android 12+: Batería → Sin restricciones)
     pedirSinRestricciones: function () { return ENERGIA ? ENERGIA.pedirSinRestricciones() : Promise.resolve(); },
     // Ajustes de la app (batería, inicio automático… según la marca)
     abrirAjustesApp: function () { return ENERGIA ? ENERGIA.abrirAjustesApp() : Promise.resolve(); }
