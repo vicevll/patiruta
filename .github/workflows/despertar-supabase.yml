@@ -1,0 +1,33 @@
+name: Despertar Supabase
+
+# El plan gratis de Supabase pausa el proyecto después de 7 días sin actividad.
+# Cada 3 días esta tarea hace una consulta chiquita (solo lectura, con la clave pública de config.js)
+# para que no se duerma. También se puede correr a mano: Actions → "Despertar Supabase" → Run workflow.
+on:
+  schedule:
+    - cron: "17 12 */3 * *" # 12:17 UTC (9:17 en Chile en verano, 8:17 en invierno)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Consultar Supabase
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js | head -1)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" config.js | head -1)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "No encontré la URL o la clave pública en config.js"; exit 1; fi
+          for i in 1 2 3 4 5; do
+            CODIGO=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL/rest/v1/dogs?select=id&limit=1" -H "apikey: $KEY" || true)
+            echo "Intento $i: HTTP $CODIGO"
+            if [ "$CODIGO" = "200" ]; then echo "Supabase está despierto."; exit 0; fi
+            sleep 60
+          done
+          echo "Supabase no respondió. Si el proyecto quedó pausado, reactívalo en supabase.com/dashboard."
+          exit 1
