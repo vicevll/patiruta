@@ -789,7 +789,7 @@ function renderSettings(){
       <button class="li" data-action="privacy"><span class="ic ic-blue">${I.lock}</span><span>Privacidad<small>Qué datos guardamos y para qué</small></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-action="logout"><span class="ic ic-yellow">${I.out}</span><span>${S.mode==='demo'?'Salir del modo demo':'Cerrar sesión'}</span></button></div></div>
     ${S.mode==='cloud'?`<div class="card"><div class="list"><button class="li danger" data-action="delete-account"><span class="ic" style="background:#FDE3E1;color:var(--red)">${I.trash}</span><span>Eliminar mi cuenta<small>Borra tu cuenta, perros, paseos y fotos</small></span></button></div></div>`:''}
-    <p class="disclaimer">Patiruta · v16${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
+    <p class="disclaimer">Patiruta · v17${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
   bindAssets($('#settingsBody'));
   if(S.mode==='cloud'){renderFamilyCard();if(!S.fam||S.fam.dogId!==S.dog.id)loadFamily(S.dog.id);}
   renderEnergia();

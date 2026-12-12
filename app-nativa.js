@@ -160,6 +160,10 @@
           title: titulo,
           body: texto,
           schedule: { at: fecha, allowWhileIdle: true },
+          // Android: aviso "normal" (puede llegar con algunos minutos de margen). Sin esto el plugin
+          // abre "Alarmas y recordatorios" cada vez que se programa un aviso, y esa app no puede
+          // tener ese permiso (Google Play lo reserva para despertadores y calendarios).
+          isExactNotification: false,
           // En iOS, sin "sound" el aviso llega en silencio. Un nombre que no existe
           // hace que iOS use el sonido por defecto.
           sound: opciones.sonido || "sonido-por-defecto.wav",
@@ -201,6 +205,7 @@
         title: titulo,
         body: texto,
         schedule: { on: on, allowWhileIdle: true },
+        isExactNotification: false, // ver programarAviso: no abrir "Alarmas y recordatorios" en Android
         sound: opciones.sonido || "sonido-por-defecto.wav",
         extra: opciones.datos || null
       }]
