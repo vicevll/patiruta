@@ -789,7 +789,7 @@ function renderSettings(){
       <button class="li" data-action="privacy"><span class="ic ic-blue">${I.lock}</span><span>Privacidad<small>Qué datos guardamos y para qué</small></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-action="logout"><span class="ic ic-yellow">${I.out}</span><span>${S.mode==='demo'?'Salir del modo demo':'Cerrar sesión'}</span></button></div></div>
     ${S.mode==='cloud'?`<div class="card"><div class="list"><button class="li danger" data-action="delete-account"><span class="ic" style="background:#FDE3E1;color:var(--red)">${I.trash}</span><span>Eliminar mi cuenta<small>Borra tu cuenta, perros, paseos y fotos</small></span></button></div></div>`:''}
-    <p class="disclaimer">Patiruta · v15${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
+    <p class="disclaimer">Patiruta · v16${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
   bindAssets($('#settingsBody'));
   if(S.mode==='cloud'){renderFamilyCard();if(!S.fam||S.fam.dogId!==S.dog.id)loadFamily(S.dog.id);}
   renderEnergia();
@@ -1984,7 +1984,7 @@ function openOtpSheet(prefill){
 }
 function openOtpCode(email){
   const sh=openSheet(`<h2>Revisa tu correo</h2><p class="sub" style="margin:6px 0 16px">Escribe el código que enviamos a <b>${esc(email)}</b>. Puede tardar un minuto; revisa también la carpeta de spam.</p>
-    <input class="input otp-input" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" aria-label="Código">
+    <input class="input otp-input" id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="${'•'.repeat(+CFG.CODIGO_LARGO||6)}" aria-label="Código">
     <button class="btn btn-orange btn-block" id="otpOk" style="margin-top:14px">Entrar</button>
     <div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="otpBack">Cambiar correo</button><button class="btn btn-white btn-sm" id="otpResend">Reenviar código</button></div>`,{sticky:true,cls:'sticky'});
   const inp=$('#otpCode',sh);setTimeout(()=>inp.focus(),150);
@@ -2010,7 +2010,7 @@ const noConfirmado=e=>!!e&&(e.code==='email_not_confirmed'||/not confirmed/i.tes
 function openCodigoSheet(email,tipo,opts={}){
   const rec=tipo==='recovery';
   const sh=openSheet(`<div class="sheet-head"><span class="ic ic-orange" style="width:56px;height:56px;border-radius:18px">${rec?I.lock:I.paw}</span><div><h2>${rec?'Recupera tu contraseña':'Confirma tu correo'}</h2><p class="sub">Escribe el código que enviamos a <b>${esc(email)}</b>. Puede tardar un minuto; revisa también la carpeta de spam.</p></div></div>
-    <input class="input otp-input" id="cdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" aria-label="Código">
+    <input class="input otp-input" id="cdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="${'•'.repeat(+CFG.CODIGO_LARGO||6)}" aria-label="Código">
     <button class="btn btn-orange btn-block" id="cdOk" style="margin-top:14px">${rec?'Seguir':'Confirmar y entrar'}</button>
     <div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="cdBack">Cambiar correo</button><button class="btn btn-white btn-sm" id="cdResend">Reenviar código</button></div>`,{sticky:true,cls:'sticky'});
   const inp=$('#cdCode',sh);inp.dataset.largo=CFG.CODIGO_LARGO||'';setTimeout(()=>inp.focus(),150);
