@@ -789,7 +789,7 @@ function renderSettings(){
       <button class="li" data-action="privacy"><span class="ic ic-blue">${I.lock}</span><span>Privacidad<small>Qué datos guardamos y para qué</small></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-action="logout"><span class="ic ic-yellow">${I.out}</span><span>${S.mode==='demo'?'Salir del modo demo':'Cerrar sesión'}</span></button></div></div>
     ${S.mode==='cloud'?`<div class="card"><div class="list"><button class="li danger" data-action="delete-account"><span class="ic" style="background:#FDE3E1;color:var(--red)">${I.trash}</span><span>Eliminar mi cuenta<small>Borra tu cuenta, perros, paseos y fotos</small></span></button></div></div>`:''}
-    <p class="disclaimer">Patiruta · v14${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
+    <p class="disclaimer">Patiruta · v15${IS_APP?' · '+(IS_ANDROID?'Android':'iPhone'):''}</p>`;
   bindAssets($('#settingsBody'));
   if(S.mode==='cloud'){renderFamilyCard();if(!S.fam||S.fam.dogId!==S.dog.id)loadFamily(S.dog.id);}
   renderEnergia();
@@ -1901,7 +1901,7 @@ const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function pwErr(e){const m=(e&&e.message)||'';
   if((e&&e.status===429)||/rate limit|too many|seconds/i.test(m))return 'Demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.';
   if(/invalid login|invalid credentials/i.test(m))return 'Correo o contraseña incorrectos. Si antes entrabas con Google, primero crea tu contraseña desde la web (Ajustes → Contraseña para la app).';
-  if(/not confirmed/i.test(m))return 'Tu cuenta aún no está activa. Espera un momento e intenta entrar de nuevo.';
+  if(/not confirmed/i.test(m))return 'Primero confirma tu correo con el código que te enviamos.';
   if(/already registered|already exists/i.test(m))return 'Ese correo ya tiene cuenta. Toca «Entrar» con tu contraseña.';
   if(/should be different|same.*old/i.test(m))return 'La contraseña nueva debe ser distinta a la anterior.';
   if(/reauthenticat|recent login/i.test(m))return 'Por seguridad, cierra sesión, vuelve a entrar con Google e inténtalo de nuevo.';
@@ -1918,6 +1918,7 @@ function openEmailSheet(prefill,mode){
     ${pwField('emPass','Contraseña',signup?'new-password':'current-password',signup?'Mínimo 8 caracteres':'Tu contraseña')}
     <button class="btn btn-orange btn-block" id="emGo" style="margin-top:14px">${signup?'Crear cuenta':'Entrar'}</button>
     <div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="emSwitch">${signup?'Ya tengo cuenta':'Crear cuenta nueva'}</button>${EMAIL_CODE?'<button class="btn btn-white btn-sm" id="emCode">Usar un código</button>':''}</div>
+    ${!signup&&EMAIL_CODE?'<button type="button" class="link-btn" id="emOlvido" style="margin-top:12px">¿Olvidaste tu contraseña?</button>':''}
     ${signup?'':`<p class="hint" style="margin-top:14px"><b>¿Antes entrabas con Google?</b> Abre <b>${esc(location.host+location.pathname.replace(/\/$/,''))}</b> en ${TXT.navegador}, entra con Google y ve a Ajustes → <b>Contraseña para la app</b>. Después entra aquí con ese correo y verás todos tus datos.</p>`}`);
   bindEyes(sh);
   const ie=$('#emEmail',sh),ip=$('#emPass',sh);setTimeout(()=>(prefill?ip:ie).focus(),150);
@@ -1928,19 +1929,24 @@ function openEmailSheet(prefill,mode){
     goBtn.disabled=true;goBtn.innerHTML='<span class="spin"></span>';
     const done=()=>{goBtn.disabled=false;goBtn.textContent=label;};
     if(!signup){const {data,error}=await sb.auth.signInWithPassword({email,password});
+      if(error&&noConfirmado(error)){const r=await sb.auth.resend({type:'signup',email});done();
+        if(r.error&&!/seconds|rate|too many/i.test(r.error.message||'')){toast(otpErr(r.error),5000);return;}
+        openCodigoSheet(email,'signup',{enviado:true});toast('Tu correo aún no está confirmado: te enviamos un código',4500);return;}
       if(error){done();toast(pwErr(error),6000);return;}
       closeSheet(true);if(data&&data.user)enterCloud(data.user);return;}
     const {data,error}=await sb.auth.signUp({email,password});
     if(error){done();toast(pwErr(error),6000);return;}
     if(data&&data.session&&data.user){closeSheet(true);enterCloud(data.user);return;}
     if(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length){done();toast('Ese correo ya tiene cuenta. Si entrabas con Google, crea tu contraseña desde la web (Ajustes → Contraseña para la app).',7000);return;}
-    /* sin correo de confirmación: entra de inmediato */
+    /* sin correo de confirmación entra de inmediato; con confirmación pide el código que llegó al correo */
     const r2=await sb.auth.signInWithPassword({email,password});
+    if(r2.error&&noConfirmado(r2.error)){done();openCodigoSheet(email,'signup',{enviado:true});return;}
     if(r2.error){done();toast(pwErr(r2.error),6000);return;}
     closeSheet(true);if(r2.data&&r2.data.user)enterCloud(r2.data.user);};
   goBtn.onclick=go_;ip.onkeydown=e=>{if(e.key==='Enter')go_();};ie.onkeydown=e=>{if(e.key==='Enter')ip.focus();};
   $('#emSwitch',sh).onclick=()=>{const v=ie.value.trim();closeSheet(true);openEmailSheet(v,signup?'login':'signup');};
   if(EMAIL_CODE)$('#emCode',sh).onclick=()=>{const v=ie.value.trim();closeSheet(true);openOtpSheet(v);};
+  const olv=$('#emOlvido',sh);if(olv)olv.onclick=()=>{const v=ie.value.trim();closeSheet(true);openOlvidoSheet(v);};
 }
 function openPasswordSheet(){
   const sh=openSheet(`<div class="sheet-head"><span class="ic ic-orange" style="width:56px;height:56px;border-radius:18px">${I.lock}</span><div><h2>Contraseña para la app</h2><p class="sub">Con ella entras en la app del teléfono (iPhone o Android) usando <b>${esc((S.user&&S.user.email)||'tu correo')}</b>. Seguirás pudiendo entrar con Google en la web.</p></div></div>
@@ -1994,6 +2000,67 @@ function openOtpCode(email){
   let cool=Date.now()+60000;
   $('#otpResend',sh).onclick=async()=>{const left=Math.ceil((cool-Date.now())/1000);if(left>0){toast(`Puedes pedir otro código en ${left} s`);return;}
     const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error){toast(otpErr(error),4500);return;}cool=Date.now()+60000;toast('Te enviamos un código nuevo');};
+}
+
+/* =========================================================
+   CÓDIGO POR CORREO: confirmar la cuenta y recuperar la contraseña
+   (Supabase con SMTP propio y plantillas con {{ .Token }})
+   ========================================================= */
+const noConfirmado=e=>!!e&&(e.code==='email_not_confirmed'||/not confirmed/i.test(e.message||''));
+function openCodigoSheet(email,tipo,opts={}){
+  const rec=tipo==='recovery';
+  const sh=openSheet(`<div class="sheet-head"><span class="ic ic-orange" style="width:56px;height:56px;border-radius:18px">${rec?I.lock:I.paw}</span><div><h2>${rec?'Recupera tu contraseña':'Confirma tu correo'}</h2><p class="sub">Escribe el código que enviamos a <b>${esc(email)}</b>. Puede tardar un minuto; revisa también la carpeta de spam.</p></div></div>
+    <input class="input otp-input" id="cdCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" aria-label="Código">
+    <button class="btn btn-orange btn-block" id="cdOk" style="margin-top:14px">${rec?'Seguir':'Confirmar y entrar'}</button>
+    <div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="cdBack">Cambiar correo</button><button class="btn btn-white btn-sm" id="cdResend">Reenviar código</button></div>`,{sticky:true,cls:'sticky'});
+  const inp=$('#cdCode',sh);inp.dataset.largo=CFG.CODIGO_LARGO||'';setTimeout(()=>inp.focus(),150);
+  const verify=async()=>{const token=inp.value.replace(/\D/g,'');if(token.length<6){toast('El código tiene al menos 6 dígitos');inp.focus();return;}
+    const b=$('#cdOk',sh),txt=b.textContent;b.disabled=true;b.innerHTML='<span class="spin"></span>';
+    if(rec)S.recFlujo=true;
+    const {data,error}=await sb.auth.verifyOtp({email,token,type:rec?'recovery':'email'});
+    if(error){S.recFlujo=false;b.disabled=false;b.textContent=txt;toast(otpErr(error),4500);return;}
+    if(rec){openNuevaClave(data&&data.user);return;}
+    closeSheet(true);toast('¡Correo confirmado!');if(data&&data.user)enterCloud(data.user);};
+  inp.oninput=()=>{const v=inp.value.replace(/\D/g,'');if(v!==inp.value)inp.value=v;if(v.length>=6&&v.length===+(inp.dataset.largo||0))verify();};
+  inp.onkeydown=e=>{if(e.key==='Enter')verify();};
+  $('#cdOk',sh).onclick=verify;
+  $('#cdBack',sh).onclick=()=>{closeSheet(true);if(rec)openOlvidoSheet(email);else openEmailSheet(email,'signup');};
+  let cool=opts.enviado?Date.now()+60000:0;
+  $('#cdResend',sh).onclick=async()=>{const left=Math.ceil((cool-Date.now())/1000);if(left>0){toast(`Puedes pedir otro código en ${left} s`);return;}
+    const {error}=rec?await sb.auth.resetPasswordForEmail(email):await sb.auth.resend({type:'signup',email});
+    if(error){toast(otpErr(error),4500);return;}cool=Date.now()+60000;toast('Te enviamos un código nuevo');};
+}
+function openOlvidoSheet(prefill){
+  if(!CONFIG_OK){$('#configWarn').hidden=false;return;}
+  const sh=openSheet(`<div class="sheet-head"><span class="ic ic-orange" style="width:56px;height:56px;border-radius:18px">${I.lock}</span><div><h2>¿Olvidaste tu contraseña?</h2><p class="sub">Escribe tu correo y te enviamos un código para crear una nueva.</p></div></div>
+    <div class="field"><label for="olvEmail">Correo</label><input class="input" id="olvEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="tu@correo.com" value="${esc(prefill||'')}"></div>
+    <button class="btn btn-orange btn-block" id="olvSend" style="margin-top:14px">Enviar código</button>
+    <div class="row-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" id="olvBack">Volver a entrar</button></div>`);
+  const inp=$('#olvEmail',sh);setTimeout(()=>inp.focus(),150);
+  const send=async()=>{const email=inp.value.trim().toLowerCase();if(!EMAIL_RE.test(email)){toast('Escribe un correo válido');inp.focus();return;}
+    const b=$('#olvSend',sh);b.disabled=true;b.innerHTML='<span class="spin"></span>';
+    const {error}=await sb.auth.resetPasswordForEmail(email);
+    if(error){b.disabled=false;b.textContent='Enviar código';toast(otpErr(error),4500);return;}
+    openCodigoSheet(email,'recovery',{enviado:true});};
+  $('#olvSend',sh).onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send();};
+  $('#olvBack',sh).onclick=()=>{const v=inp.value.trim();closeSheet(true);openEmailSheet(v,'login');};
+}
+function openNuevaClave(user){
+  const sh=openSheet(`<div class="sheet-head"><span class="ic ic-green" style="width:56px;height:56px;border-radius:18px">${I.check}</span><div><h2>Crea tu nueva contraseña</h2><p class="sub">La usarás para entrar con <b>${esc((user&&user.email)||'tu correo')}</b> en la web y en la app.</p></div></div>
+    ${pwField('ncNew','Contraseña nueva','new-password','Mínimo 8 caracteres')}
+    ${pwField('ncNew2','Repítela','new-password','Igual que arriba')}
+    <button class="btn btn-orange btn-block" id="ncSave" style="margin-top:14px">Guardar y entrar</button>`,{sticky:true,cls:'sticky'});
+  bindEyes(sh);const a=$('#ncNew',sh),b2=$('#ncNew2',sh);setTimeout(()=>a.focus(),150);
+  const save=async()=>{const p1=a.value,p2=b2.value;
+    if(p1.length<8){toast('Usa al menos 8 caracteres');a.focus();return;}
+    if(!/[a-zA-Z]/.test(p1)||!/\d/.test(p1)){toast('Combina letras y números');a.focus();return;}
+    if(p1!==p2){toast('Las contraseñas no coinciden');b2.focus();return;}
+    const btn=$('#ncSave',sh);btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+    const {data,error}=await sb.auth.updateUser({password:p1});
+    if(error){btn.disabled=false;btn.textContent='Guardar y entrar';toast(pwErr(error),6000);return;}
+    S.recFlujo=false;closeSheet(true);toast('¡Listo! Tu contraseña nueva quedó guardada.',4500);
+    const u=(data&&data.user)||user;if(u)enterCloud(u);};
+  $('#ncSave',sh).onclick=save;b2.onkeydown=e=>{if(e.key==='Enter')save();};
 }
 
 /* =========================================================
@@ -2161,6 +2228,7 @@ async function boot(){
     sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
     sb.auth.onAuthStateChange((event,session)=>{
       if(event==='SIGNED_OUT'){if(S.mode==='cloud')resetToLogin();return;}
+      if(event==='PASSWORD_RECOVERY'){if(!S.recFlujo&&session){S.recFlujo=true;setTimeout(()=>openNuevaClave(session.user),0);}return;}
       if(session&&session.user&&(event==='SIGNED_IN'||event==='INITIAL_SESSION'))setTimeout(()=>enterCloud(session.user),0);
     });
     const {data,error}=await sb.auth.getSession();if(error)throw error;
@@ -2168,7 +2236,7 @@ async function boot(){
       const err=new URLSearchParams(location.search).get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
       history.replaceState(null,'',location.pathname);if(err)toast('Error de login: '+err,5000);
     }
-    if(data.session)enterCloud(data.session.user);else if(!entering)show('login');
+    if(S.recFlujo)show('login');else if(data.session)enterCloud(data.session.user);else if(!entering)show('login');
   }catch(e){console.error(e);show('login');toast('No pudimos conectar con el servidor',4000);}
 }
 /* Patiruta se usa en vertical: si alguien gira el teléfono, le pedimos volver (la app nativa ya está bloqueada) */
